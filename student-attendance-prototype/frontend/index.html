@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AttendFlow — Student Attendance Management Prototype</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">AF</div>
+      <div>
+        <h1>AttendFlow</h1>
+        <p class="subtitle">Student Attendance Management Prototype</p>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab-btn active" data-tab="teacher" role="tab" aria-selected="true">Teacher Dashboard</button>
+      <button class="tab-btn" data-tab="student" role="tab" aria-selected="false">Student Check-In</button>
+      <button class="tab-btn" data-tab="analytics" role="tab" aria-selected="false">Analytics</button>
+    </nav>
+
+    <button id="resetDemoBtn" class="btn btn-ghost btn-sm" title="Reset sample data">Reset Demo</button>
+  </header>
+
+  <main class="container">
+    <!-- TEACHER DASHBOARD -->
+    <section id="tab-teacher" class="tab-panel active" role="tabpanel">
+      <div class="panel-grid">
+        <!-- Session Control Card -->
+        <div class="card session-card">
+          <div class="card-header">
+            <h2>Live Session Control</h2>
+            <span id="sessionBadge" class="badge badge-idle">Inactive</span>
+          </div>
+
+          <div class="form-group">
+            <label for="courseSelect">Course</label>
+            <select id="courseSelect"></select>
+          </div>
+
+          <div class="session-actions">
+            <button id="startSessionBtn" class="btn btn-primary">Start Session</button>
+            <button id="endSessionBtn" class="btn btn-danger" disabled>End Session</button>
+          </div>
+
+          <label class="toggle-row">
+            <input type="checkbox" id="lateModeToggle" />
+            <span>Mark new check-ins as <strong>Late</strong> (grace period ended)</span>
+          </label>
+
+          <div id="qrBox" class="qr-box hidden">
+            <div class="qr-visual" id="qrVisual" aria-label="Dynamic Session QR Code"></div>
+            <div class="code-meta">
+              <span class="code-label">Rotating Check-In Code</span>
+              <div class="code-row">
+                <strong id="sessionCode" class="session-code">------</strong>
+                <button id="copyCodeBtn" class="btn btn-ghost btn-sm">Copy</button>
+              </div>
+              <div class="countdown-track">
+                <div id="countdownBar" class="countdown-bar"></div>
+              </div>
+              <span id="countdownText" class="countdown-text">Refreshes in 15s</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIs + Roster -->
+        <div class="right-col">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Enrolled</span>
+              <strong id="kpiTotal" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card kpi-present">
+              <span class="kpi-label">Present</span>
+              <strong id="kpiPresent" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card kpi-late">
+              <span class="kpi-label">Late</span>
+              <strong id="kpiLate" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card kpi-absent">
+              <span class="kpi-label">Absent</span>
+              <strong id="kpiAbsent" class="kpi-value">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Attendance Rate</span>
+              <strong id="kpiRate" class="kpi-value">0%</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <input id="rosterSearch" type="search" placeholder="Search student name or ID..." />
+              <div class="toolbar-actions">
+                <button id="simulateScanBtn" class="btn btn-secondary btn-sm">Simulate Student Scan</button>
+                <button id="exportCsvBtn" class="btn btn-ghost btn-sm">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Check-In Time</th>
+                    <th>Method</th>
+                    <th>Override</th>
+                  </tr>
+                </thead>
+                <tbody id="rosterBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENT CHECK-IN -->
+    <section id="tab-student" class="tab-panel" role="tabpanel">
+      <div class="student-wrap">
+        <div class="card student-card">
+          <h2>Student Check-In</h2>
+          <p class="muted">Enter your Student ID and the active 6-character session code shown by your instructor.</p>
+
+          <form id="studentCheckinForm">
+            <div class="form-group">
+              <label for="studentSelect">Quick Select Student (Demo)</label>
+              <select id="studentSelect"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="studentIdInput">Student ID</label>
+              <input id="studentIdInput" type="text" placeholder="e.g. STU-101" required />
+            </div>
+
+            <div class="form-group">
+              <label for="codeInput">Session Code</label>
+              <input id="codeInput" type="text" maxlength="6" placeholder="e.g. A7K9P2" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Submit Attendance</button>
+          </form>
+
+          <div id="checkinFeedback" class="feedback hidden" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="tab-analytics" class="tab-panel" role="tabpanel">
+      <div class="analytics-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>Cumulative Attendance &amp; Risk Flags (&lt; 75%)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Name</th>
+                  <th>Attended / Total</th>
+                  <th>Rate</th>
+                  <th>Standing</th>
+                </tr>
+              </thead>
+              <tbody id="analyticsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Session Log</h2>
+          </div>
+          <ul id="sessionLogList" class="log-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+backend/database.sqlite
+backend/database.sqlite-wal
+backend/database.sqlite-shm
+backend/node_modules
